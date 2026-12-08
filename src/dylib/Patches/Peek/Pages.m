@@ -82,15 +82,21 @@ id DPPeekWebContentsUnder(NSView *container) {
 id DPPeekSourceWebContentsIn(NSWindow *window, NSView *excludingSubtree) {
     NSView *root = window.contentView;
     if (!root) return nil;
-    NSString *active = DPActiveTabID(window);
+    NSString *active = nil;
     id fallback = nil;
     for (id page in DPPeekKnownWebContents()) {
         NSView *view = DPPeekNativeViewOf(page);
         if (!view || ![view isDescendantOf:root] || view.isHiddenOrHasHiddenAncestor) continue;
         if (excludingSubtree && [view isDescendantOf:excludingSubtree]) continue;
-        NSString *pageID = DPPageID(page);
-        if (active && [pageID isEqual:active]) return page;
-        if (!fallback) fallback = page;
+        if (!fallback) {
+            fallback = page;
+            continue;
+        }
+        if (!active) {
+            active = DPActiveTabID(window);
+            if (!active || [DPPageID(fallback) isEqual:active]) return fallback;
+        }
+        if ([DPPageID(page) isEqual:active]) return page;
     }
     return fallback;
 }
